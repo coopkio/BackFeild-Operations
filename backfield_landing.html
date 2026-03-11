@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Backfield Operations — Tampa's Back End for Service Businesses</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #0b0f0c;
+  --surface:  #111712;
+  --surface2: #171f18;
+  --border:   #243028;
+  --text:     #e8e6e0;
+  --muted:    #6b7a6e;
+  --green:    #2d6a4f;
+  --green-lt: #52b788;
+  --green-dim:#1b3d2a;
+  --gold:     #c9a84c;
+  --gold-dim: #c9a84c1a;
+  --red:      #e05c4b;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+
+/* ── Cursor ── */
+*, *::before, *::after { cursor: none !important; }
+.cursor {
+  position: fixed;
+  width: 8px; height: 8px;
+  background: var(--gold);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%,-50%);
+  transition: transform 0.1s, width 0.2s, height 0.2s, background 0.2s;
+}
+.cursor.grow { width: 32px; height: 32px; background: transparent; border: 1px solid var(--gold); }
+
+/* ── Nav ── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 48px;
+  background: linear-gradient(to bottom, var(--bg) 60%, transparent);
+}
+
+.nav-logo {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 3px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.nav-logo span { color: var(--gold); }
+
+.nav-cta {
+  display: inline-block;
+  padding: 9px 22px;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-decoration: none;
+  transition: background 0.2s, color 0.2s;
+}
+.nav-cta:hover { background: var(--gold); color: var(--bg); }
+
+/* ── Hero ── */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 120px 48px 80px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Grid background */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 60px 60px;
+  opacity: 0.35;
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%);
+}
+
+/* Glow orb */
+.hero::after {
+  content: '';
+  position: absolute;
+  top: 20%; left: 60%;
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, #2d6a4f33 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-tag {
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: var(--gold);
+  margin-bottom: 28px;
+  opacity: 0;
+  animation: up 0.7s ease 0.1s forwards;
+}
+
+.hero-headline {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(48px, 7vw, 96px);
+  font-weight: 900;
+  line-height: 1.0;
+  margin-bottom: 32px;
+  max-width: 900px;
+  opacity: 0;
+  animation: up 0.7s ease 0.25s forwards;
+}
+
+.hero-headline em {
+  font-style: italic;
+  color: var(--green-lt);
+}
+
+.hero-headline .strike {
+  position: relative;
+  color: var(--muted);
+}
+.hero-headline .strike::after {
+  content: '';
+  position: absolute;
+  left: 0; top: 50%;
+  width: 100%; height: 2px;
+  background: var(--red);
+  transform: translateY(-50%);
+}
+
+.hero-sub {
+  font-size: 15px;
+  color: var(--muted);
+  max-width: 580px;
+  line-height: 1.8;
+  margin-bottom: 48px;
+  opacity: 0;
+  animation: up 0.7s ease 0.4s forwards;
+}
+
+.hero-sub strong { color: var(--text); font-weight: 500; }
+
+.hero-actions {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  opacity: 0;
+  animation: up 0.7s ease 0.55s forwards;
+  flex-wrap: wrap;
+}
+
+.btn-primary {
+  display: inline-block;
+  padding: 14px 32px;
+  background: var(--green-lt);
+  color: var(--bg);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  text-decoration: none;
+  transition: background 0.2s, transform 0.15s;
+}
+.btn-primary:hover { background: #74c69d; transform: translateY(-2px); }
+
+.btn-ghost {
+  display: inline-block;
+  padding: 14px 32px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-decoration: none;
+  transition: border-color 0.2s, color 0.2s;
+}
+.btn-ghost:hover { border-color: var(--green-lt); color: var(--green-lt); }
+
+/* Scroll indicator */
+.scroll-hint {
+  position: absolute;
+  bottom: 32px;
+  left: 48px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--muted);
+  opacity: 0;
+  animation: up 0.7s ease 0.9s forwards;
+}
+
+.scroll-line {
+  width: 40px;
+  height: 1px;
+  background: var(--border);
+  position: relative;
+  overflow: hidden;
+}
+.scroll-line::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: var(--gold);
+  animation: scan 2s ease infinite;
+}
+
+@keyframes scan {
+  0% { left: -100%; }
+  100% { left: 100%; }
+}
+
+/* ── Stats strip ── */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.stat {
+  padding: 36px 40px;
+  border-right: 1px solid var(--border);
+}
+.stat:last-child { border-right: none; }
+
+.stat-val {
+  font-family: 'Playfair Display', serif;
+  font-size: 40px;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.stat-label {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* ── Section shared ── */
+section {
+  padding: 96px 48px;
+}
+
+.section-tag {
+  font-size: 9px;
+  letter-spacing: 4px;
+  color: var(--gold);
+  margin-bottom: 16px;
+  display: block;
+}
+
+.section-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(32px, 4vw, 52px);
+  font-weight: 700;
+  line-height: 1.1;
+  margin-bottom: 16px;
+}
+
+.section-sub {
+  color: var(--muted);
+  font-size: 13px;
+  max-width: 520px;
+  margin-bottom: 56px;
+}
+
+/* ── Problem section ── */
+.problem { background: var(--surface); }
+
+.problem-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  background: var(--border);
+  border: 1px solid var(--border);
+}
+
+.problem-item {
+  background: var(--surface);
+  padding: 32px 36px;
+  position: relative;
+  overflow: hidden;
+}
+
+.problem-item::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 3px; height: 100%;
+  background: var(--red);
+  opacity: 0.6;
+}
+
+.problem-num {
+  font-size: 48px;
+  font-family: 'Playfair Display', serif;
+  color: var(--red);
+  opacity: 0.25;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.problem-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.problem-body {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+/* ── Services ── */
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+}
+
+.service-card {
+  background: var(--bg);
+  padding: 32px 28px;
+  transition: background 0.2s;
+  position: relative;
+}
+
+.service-card:hover { background: var(--surface2); }
+
+.service-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0;
+  width: 0; height: 1px;
+  background: var(--green-lt);
+  transition: width 0.3s ease;
+}
+.service-card:hover::after { width: 100%; }
+
+.service-icon {
+  font-size: 22px;
+  margin-bottom: 16px;
+  display: block;
+}
+
+.service-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 8px;
+  letter-spacing: 1px;
+}
+
+.service-desc {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+
+.service-time {
+  margin-top: 16px;
+  font-size: 10px;
+  color: var(--green-lt);
+  letter-spacing: 1px;
+}
+
+/* ── Tiers ── */
+.tiers { background: var(--surface); }
+
+.tiers-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.tier {
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.tier:hover { transform: translateY(-4px); }
+.tier.featured { border-color: var(--green-lt); }
+
+.tier-header {
+  padding: 28px 28px 20px;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+}
+
+.tier.featured .tier-header {
+  background: var(--green-dim);
+  border-bottom-color: var(--green);
+}
+
+.tier-tag {
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: var(--muted);
+  margin-bottom: 12px;
+  display: block;
+}
+.tier.featured .tier-tag { color: var(--green-lt); }
+
+.tier-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.tier-price {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.tier-amount {
+  font-family: 'Playfair Display', serif;
+  font-size: 40px;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+}
+
+.tier-period {
+  font-size: 11px;
+  color: var(--muted);
+  padding-bottom: 6px;
+}
+
+.tier-hours {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 1px;
+}
+
+.tier-body {
+  padding: 24px 28px;
+}
+
+.tier-item {
+  font-size: 12px;
+  color: var(--muted);
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.tier-item:last-child { border-bottom: none; }
+
+.tier-item::before {
+  content: '→';
+  color: var(--green-lt);
+  flex-shrink: 0;
+  font-size: 11px;
+  margin-top: 1px;
+}
+
+.tier-cta {
+  display: block;
+  margin: 24px 28px 28px;
+  padding: 12px;
+  text-align: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-decoration: none;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  transition: all 0.2s;
+}
+.tier-cta:hover,
+.tier.featured .tier-cta {
+  background: var(--green-lt);
+  color: var(--bg);
+  border-color: var(--green-lt);
+}
+
+/* ── Pilot ── */
+.pilot {
+  background: var(--green-dim);
+  border-top: 1px solid var(--green);
+  border-bottom: 1px solid var(--green);
+  padding: 64px 48px;
+}
+
+.pilot-inner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 48px;
+  align-items: center;
+}
+
+.pilot-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(24px, 3vw, 38px);
+  font-weight: 700;
+  line-height: 1.2;
+  margin-bottom: 12px;
+}
+
+.pilot-title span { color: var(--gold); }
+
+.pilot-body {
+  font-size: 13px;
+  color: var(--muted);
+  max-width: 560px;
+  line-height: 1.8;
+}
+
+.pilot-price {
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.pilot-amount {
+  font-family: 'Playfair Display', serif;
+  font-size: 72px;
+  font-weight: 700;
+  color: var(--gold);
+  line-height: 1;
+  display: block;
+}
+
+.pilot-label {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--green-lt);
+  display: block;
+  margin-top: 6px;
+}
+
+/* ── Audit CTA ── */
+.audit {
+  padding: 96px 48px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: center;
+}
+
+.audit-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(28px, 3.5vw, 46px);
+  font-weight: 700;
+  line-height: 1.15;
+  margin-bottom: 20px;
+}
+
+.audit-title em {
+  font-style: italic;
+  color: var(--green-lt);
+}
+
+.audit-body {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.8;
+  margin-bottom: 32px;
+}
+
+.audit-steps {
+  list-style: none;
+  margin-bottom: 36px;
+}
+
+.audit-step {
+  display: flex;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--muted);
+}
+.audit-step:last-child { border-bottom: none; }
+
+.audit-step-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  color: var(--gold);
+  opacity: 0.6;
+  flex-shrink: 0;
+  width: 24px;
+  line-height: 1.2;
+}
+
+/* Audit form side */
+.audit-form-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 40px;
+}
+
+.form-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+  margin-bottom: 6px;
+}
+
+.form-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 28px;
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-label {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.form-input {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  padding: 11px 14px;
+  outline: none;
+  transition: border-color 0.2s;
+  -webkit-appearance: none;
+}
+.form-input:focus { border-color: var(--green-lt); }
+.form-input::placeholder { color: var(--muted); }
+
+.form-submit {
+  width: 100%;
+  padding: 14px;
+  background: var(--green-lt);
+  color: var(--bg);
+  border: none;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  margin-top: 8px;
+  transition: background 0.2s;
+}
+.form-submit:hover { background: #74c69d; }
+
+.form-note {
+  font-size: 10px;
+  color: var(--muted);
+  text-align: center;
+  margin-top: 12px;
+  line-height: 1.6;
+}
+
+/* ── Footer ── */
+footer {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 48px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  align-items: center;
+}
+
+.footer-brand {
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 3px;
+  margin-bottom: 8px;
+}
+.footer-brand span { color: var(--gold); }
+
+.footer-sub {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.footer-contact {
+  text-align: right;
+}
+
+.footer-link {
+  display: block;
+  font-size: 12px;
+  color: var(--green-lt);
+  text-decoration: none;
+  margin-bottom: 4px;
+  transition: color 0.15s;
+}
+.footer-link:hover { color: var(--text); }
+
+.footer-copy {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 12px;
+}
+
+/* ── Animations ── */
+@keyframes up {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+  nav { padding: 16px 24px; }
+  .hero { padding: 100px 24px 64px; }
+  section { padding: 64px 24px; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .stat { border-bottom: 1px solid var(--border); }
+  .problem-grid { grid-template-columns: 1fr; }
+  .services-grid { grid-template-columns: 1fr 1fr; }
+  .tiers-grid { grid-template-columns: 1fr; }
+  .pilot-inner { grid-template-columns: 1fr; }
+  .pilot-price { text-align: left; }
+  .audit { grid-template-columns: 1fr; gap: 48px; }
+  footer { grid-template-columns: 1fr; }
+  .footer-contact { text-align: left; }
+}
+
+@media (max-width: 540px) {
+  .services-grid { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .hero-headline { font-size: 38px; }
+}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+
+<!-- Nav -->
+<nav>
+  <a href="#" class="nav-logo">BACKFIELD<span>.</span>OPS</a>
+  <a href="#audit" class="nav-cta">GET FREE AUDIT</a>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <p class="hero-tag">TAMPA BAY · OUTDOOR SERVICE BUSINESSES</p>
+  <h1 class="hero-headline">
+    You do<br>the work.<br>
+    <em>We keep</em><br>
+    the pipeline<br>full.
+  </h1>
+  <p class="hero-sub">
+    Most small service businesses lose <strong>$4,000–$8,000/month</strong> in revenue that never gets followed up on. Estimates go cold. Past customers disappear. Nobody's minding the back end.<br><br>
+    We run it for you — flat monthly retainer, zero overhead.
+  </p>
+  <div class="hero-actions">
+    <a href="#audit" class="btn-primary">GET YOUR FREE AUDIT</a>
+    <a href="#tiers" class="btn-ghost">SEE WHAT IT COSTS</a>
+  </div>
+  <div class="scroll-hint">
+    <div class="scroll-line"></div>
+    SCROLL
+  </div>
+</section>
+
+<!-- Stats -->
+<div class="stats reveal">
+  <div class="stat">
+    <div class="stat-val">61K+</div>
+    <div class="stat-label">LANDSCAPING BUSINESSES<br>IN FLORIDA ALONE</div>
+  </div>
+  <div class="stat">
+    <div class="stat-val">~50%</div>
+    <div class="stat-label">AVERAGE ESTIMATE<br>CONVERSION RATE</div>
+  </div>
+  <div class="stat">
+    <div class="stat-val">$5K</div>
+    <div class="stat-label">AVG MONTHLY REVENUE<br>LEFT UNCONVERTED</div>
+  </div>
+  <div class="stat">
+    <div class="stat-val">$0</div>
+    <div class="stat-label">COST TO FIND OUT<br>WHAT YOU'RE MISSING</div>
+  </div>
+</div>
+
+<!-- Problem -->
+<section class="problem">
+  <span class="section-tag reveal">THE PROBLEM</span>
+  <h2 class="section-title reveal">The owner is on<br>the job site.<br>Nobody's in the back.</h2>
+  <p class="section-sub reveal">Four things that happen every single week at almost every small service business in Tampa.</p>
+
+  <div class="problem-grid reveal">
+    <div class="problem-item">
+      <div class="problem-num">01</div>
+      <div class="problem-title">Estimates Go Cold</div>
+      <div class="problem-body">You send a quote, don't hear back, and move on. That customer probably just needed one follow-up. At an average job value of $400, three lost estimates a week is $5,000 gone every month.</div>
+    </div>
+    <div class="problem-item">
+      <div class="problem-num">02</div>
+      <div class="problem-title">Past Customers Disappear</div>
+      <div class="problem-body">You did great work. They were happy. And then you never reached back out. Every dormant customer on your list is a warm lead with zero acquisition cost — sitting completely untouched.</div>
+    </div>
+    <div class="problem-item">
+      <div class="problem-num">03</div>
+      <div class="problem-title">Cancellations Stay Empty</div>
+      <div class="problem-body">Someone cancels Thursday's job. That slot disappears. A single call or text to the right person on your list could have filled it. Nobody made that call.</div>
+    </div>
+    <div class="problem-item">
+      <div class="problem-num">04</div>
+      <div class="problem-title">Google Profile Sits Dead</div>
+      <div class="problem-body">New customers search for what you do every day in your service area. If your profile has outdated photos, no recent reviews, and zero activity — they call the next guy. You never knew you lost them.</div>
+    </div>
+  </div>
+</section>
+
+<!-- Services -->
+<section id="services">
+  <span class="section-tag reveal">WHAT WE DO</span>
+  <h2 class="section-title reveal">Six things we run<br>so you don't have to.</h2>
+  <p class="section-sub reveal">Every service is done-for-you. You stay on the truck. We handle everything behind it.</p>
+
+  <div class="services-grid reveal">
+    <div class="service-card">
+      <span class="service-icon">📋</span>
+      <div class="service-name">ESTIMATE FOLLOW-UP</div>
+      <div class="service-desc">3-touch follow-up sequence on every unanswered estimate — Day 2, Day 5, Day 10. Written in your voice. Tracked in your pipeline.</div>
+      <div class="service-time">~30 MIN/WEEK AFTER SETUP</div>
+    </div>
+    <div class="service-card">
+      <span class="service-icon">🔄</span>
+      <div class="service-name">CUSTOMER REACTIVATION</div>
+      <div class="service-desc">Monthly outreach to past customers inactive for 90+ days. Personalized messages. Warm leads handed back to you to close.</div>
+      <div class="service-time">~1–2 HRS/MONTH</div>
+    </div>
+    <div class="service-card">
+      <span class="service-icon">📊</span>
+      <div class="service-name">PIPELINE TRACKING</div>
+      <div class="service-desc">Live HubSpot dashboard showing every open estimate, every follow-up sent, every job closed. Weekly 3-line update every Friday.</div>
+      <div class="service-time">~20 MIN/WEEK</div>
+    </div>
+    <div class="service-card">
+      <span class="service-icon">🗺️</span>
+      <div class="service-name">GOOGLE PROFILE MGMT</div>
+      <div class="service-desc">Photos updated, reviews responded to within 48 hours, monthly posts, Q&A monitored. Your profile stays active and converting.</div>
+      <div class="service-time">~2 HRS/MONTH</div>
+    </div>
+    <div class="service-card">
+      <span class="service-icon">⭐</span>
+      <div class="service-name">REVIEW GENERATION</div>
+      <div class="service-desc">Automated post-job text to every completed customer asking for a Google review — with a direct link. Most owners don't know this link exists.</div>
+      <div class="service-time">~15 MIN/MONTH AFTER SETUP</div>
+    </div>
+    <div class="service-card">
+      <span class="service-icon">📸</span>
+      <div class="service-name">SOCIAL CONTENT</div>
+      <div class="service-desc">2 posts/month using your own job photos. Written, designed, and posted for you. Just text us the photos from the job site.</div>
+      <div class="service-time">~2 HRS/MONTH</div>
+    </div>
+  </div>
+</section>
+
+<!-- Tiers -->
+<section class="tiers" id="tiers">
+  <span class="section-tag reveal">PRICING</span>
+  <h2 class="section-title reveal">Flat monthly retainer.<br>No surprises.</h2>
+  <p class="section-sub reveal">Cancel anytime. Start with the pilot if you're not ready to commit.</p>
+
+  <div class="tiers-grid reveal">
+
+    <div class="tier">
+      <div class="tier-header">
+        <span class="tier-tag">ENTRY LEVEL</span>
+        <div class="tier-name">Pipeline</div>
+        <div class="tier-price">
+          <span class="tier-amount">$297</span>
+          <span class="tier-period">/month</span>
+        </div>
+        <div class="tier-hours">~6–8 HRS/MONTH</div>
+      </div>
+      <div class="tier-body">
+        <div class="tier-item">3-touch estimate follow-up sequences</div>
+        <div class="tier-item">Monthly customer reactivation outreach</div>
+        <div class="tier-item">HubSpot pipeline setup & management</div>
+        <div class="tier-item">Weekly 3-line status update</div>
+        <div class="tier-item">Monthly performance report</div>
+      </div>
+      <a href="#audit" class="tier-cta">GET STARTED →</a>
+    </div>
+
+    <div class="tier featured">
+      <div class="tier-header">
+        <span class="tier-tag">MOST POPULAR</span>
+        <div class="tier-name">Growth</div>
+        <div class="tier-price">
+          <span class="tier-amount">$497</span>
+          <span class="tier-period">/month</span>
+        </div>
+        <div class="tier-hours">~10–13 HRS/MONTH</div>
+      </div>
+      <div class="tier-body">
+        <div class="tier-item">Everything in Pipeline</div>
+        <div class="tier-item">Google Business Profile management</div>
+        <div class="tier-item">Post-job review generation system</div>
+        <div class="tier-item">Review responses in owner's voice</div>
+        <div class="tier-item">2 social posts/month from job photos</div>
+      </div>
+      <a href="#audit" class="tier-cta">GET STARTED →</a>
+    </div>
+
+    <div class="tier">
+      <div class="tier-header">
+        <span class="tier-tag">FULL SERVICE</span>
+        <div class="tier-name">Scale</div>
+        <div class="tier-price">
+          <span class="tier-amount">$797</span>
+          <span class="tier-period">/month</span>
+        </div>
+        <div class="tier-hours">~15–18 HRS/MONTH</div>
+      </div>
+      <div class="tier-body">
+        <div class="tier-item">Everything in Growth</div>
+        <div class="tier-item">Full lead source tracking dashboard</div>
+        <div class="tier-item">Expanded reactivation scope</div>
+        <div class="tier-item">Quarterly competitor analysis</div>
+        <div class="tier-item">Quarterly strategy call</div>
+      </div>
+      <a href="#audit" class="tier-cta">GET STARTED →</a>
+    </div>
+
+  </div>
+</section>
+
+<!-- Pilot -->
+<div class="pilot reveal">
+  <div class="pilot-inner">
+    <div>
+      <h3 class="pilot-title">Not ready to commit?<br>Start with the <span>30-day pilot.</span></h3>
+      <p class="pilot-body">We audit your last 90 days of estimates, put a real dollar number on what's sitting unconverted, build your system, and run it for a full month. At day 30 the numbers tell you whether to continue — no pressure, no long-term obligation.</p>
+    </div>
+    <div class="pilot-price">
+      <span class="pilot-amount">$300</span>
+      <span class="pilot-label">30-DAY PILOT · ONE TIME</span>
+    </div>
+  </div>
+</div>
+
+<!-- Audit CTA -->
+<section class="audit" id="audit">
+  <div>
+    <span class="section-tag reveal">FREE PIPELINE AUDIT</span>
+    <h2 class="audit-title reveal">See exactly what's sitting <em>unconverted</em> right now.</h2>
+    <p class="audit-body reveal">Takes 20 minutes. We look at your last 90 days of estimates, calculate the dollar gap, and show you what consistent follow-up would recover. No pitch. No commitment. Just the number.</p>
+
+    <ul class="audit-steps reveal">
+      <li class="audit-step">
+        <span class="audit-step-num">01</span>
+        <span>Tell us roughly how many estimates you sent last month and your average job value</span>
+      </li>
+      <li class="audit-step">
+        <span class="audit-step-num">02</span>
+        <span>We calculate the unconverted revenue sitting in your pipeline right now</span>
+      </li>
+      <li class="audit-step">
+        <span class="audit-step-num">03</span>
+        <span>We show you exactly what we'd do about it — and what it would cost</span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="audit-form-wrap reveal">
+    <h3 class="form-title">Request Your Free Audit</h3>
+    <p class="form-sub">We'll reach out within 24 hours to schedule a 20-minute call.</p>
+
+    <div class="form-group">
+      <label class="form-label">YOUR NAME</label>
+      <input class="form-input" type="text" placeholder="Mike Johnson">
+    </div>
+    <div class="form-group">
+      <label class="form-label">BUSINESS NAME</label>
+      <input class="form-input" type="text" placeholder="Johnson Landscaping">
+    </div>
+    <div class="form-group">
+      <label class="form-label">PHONE NUMBER</label>
+      <input class="form-input" type="tel" placeholder="(813) 555-0000">
+    </div>
+    <div class="form-group">
+      <label class="form-label">SERVICE TYPE</label>
+      <input class="form-input" type="text" placeholder="Landscaping, pressure washing, etc.">
+    </div>
+
+    <button class="form-submit" onclick="handleSubmit()">REQUEST FREE AUDIT →</button>
+    <p class="form-note">No spam. No sales pressure. Just the number.<br>backfeildoperations@gmail.com · 856-716-4212</p>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div>
+    <div class="footer-brand">BACKFIELD<span>.</span>OPS</div>
+    <div class="footer-sub">Revenue operations for small outdoor service businesses in Tampa Bay.<br>
+    Built by a UT entrepreneur who ran one.</div>
+    <div class="footer-copy" style="margin-top:16px;">© 2025 Backfield Operations · Tampa, FL</div>
+  </div>
+  <div class="footer-contact">
+    <a href="mailto:backfeildoperations@gmail.com" class="footer-link">backfeildoperations@gmail.com</a>
+    <a href="tel:8567164212" class="footer-link">856-716-4212</a>
+    <div class="footer-copy">University of Tampa Entrepreneurship Program</div>
+  </div>
+</footer>
+
+<script>
+// Custom cursor
+const cursor = document.getElementById('cursor');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top  = e.clientY + 'px';
+});
+
+document.querySelectorAll('a, button, .service-card, .tier').forEach(el => {
+  el.addEventListener('mouseenter', () => cursor.classList.add('grow'));
+  el.addEventListener('mouseleave', () => cursor.classList.remove('grow'));
+});
+
+// Scroll reveal
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach((entry, i) => {
+    if (entry.isIntersecting) {
+      setTimeout(() => entry.target.classList.add('visible'), i * 80);
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.1 });
+reveals.forEach(el => observer.observe(el));
+
+// Form submit
+function handleSubmit() {
+  const inputs = document.querySelectorAll('.form-input');
+  const name = inputs[0].value.trim();
+  const biz  = inputs[1].value.trim();
+  const phone= inputs[2].value.trim();
+
+  if (!name || !biz || !phone) {
+    alert('Please fill in your name, business name, and phone number.');
+    return;
+  }
+
+  const btn = document.querySelector('.form-submit');
+  btn.textContent = 'REQUEST SENT — WE\'LL BE IN TOUCH';
+  btn.style.background = '#52b788';
+  btn.style.letterSpacing = '1px';
+  inputs.forEach(i => { i.value = ''; i.disabled = true; });
+}
+</script>
+</body>
+</html>
